@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="logo.jpeg" type="image/jpeg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="SuperX Corporation - Secure Certificate Verification Portal. Verify employee and intern credentials instantly.">
+    <title>Verify — SUPERX CORPORATION</title>
+
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2b5a9e',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .dark body {
+            background: #0f172a;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+
+        .status-badge-glow {
+            filter: drop-shadow(0 0 15px rgba(16, 185, 129, 0.4));
+        }
+
+        @keyframes pulse-soft {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.8;
+                transform: scale(0.98);
+            }
+        }
+
+        .animate-pulse-soft {
+            animation: pulse-soft 3s infinite ease-in-out;
+        }
+
+        .verified-checkmark {
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: dash 1s ease-in-out forwards;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .shine {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .shine::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg,
+                    transparent 10%,
+                    rgba(255, 255, 255, 0.1) 20%,
+                    rgba(255, 255, 255, 0.3) 30%,
+                    transparent 40%);
+            transform: rotate(45deg);
+            animation: shine 6s infinite;
+        }
+
+        @keyframes shine {
+            0% {
+                transform: translate(-30%, -30%) rotate(45deg);
+            }
+
+            20%,
+            100% {
+                transform: translate(30%, 30%) rotate(45deg);
+            }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col transition-colors duration-500">
+
+    <!-- Navbar -->
+    <nav class="w-full px-6 py-6 flex justify-between items-center max-w-7xl mx-auto z-10">
+        <div class="flex items-center gap-3">
+            <img src="logo.jpeg" alt="SUPERX"
+                class="w-14 h-14 rounded-xl shadow-xl border-2 border-white dark:border-slate-700 bg-white p-1">
+            <span class="font-extrabold text-xl tracking-tight uppercase">
+                <span class="text-[#fabb00]">S</span><span class="text-[#337bff]">U</span><span class="text-[#ff6a00]">P</span><span class="text-[#337bff]">E</span><span class="text-[#ff2a2a]">R</span><span class="text-[#7a52ff]">X</span>
+                <span class="ml-1">
+                    <span class="dark:text-white text-black">C</span><span class="text-[#ff6a00]">O</span><span class="dark:text-white text-black">R</span><span class="text-[#10b981]">P</span><span class="text-[#7a52ff]">O</span><span class="text-[#7a52ff]">R</span><span class="text-[#33ccff]">A</span><span class="text-[#337bff]">T</span><span class="text-[#337bff]">I</span><span class="text-[#fabb00]">O</span><span class="dark:text-white text-black">N</span>
+                </span>
+                <span class="text-primary ml-1 font-normal lowercase tracking-widest opacity-60">verify</span>
+            </span>
+        </div>
+        <button onclick="toggleDarkMode()"
+            class="p-2.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm hover:rotate-12 transition-all">
+            <span id="theme-icon" class="material-icons text-xl block">dark_mode</span>
+        </button>
+    </nav>
+
+    <main class="flex-1 flex flex-col items-center justify-center p-4 sm:p-8 relative">
+        <!-- Background Orbs -->
+        <div class="absolute top-1/4 left-1/4 w-64 h-64 bg-primary/10 rounded-full blur-[100px] -z-0"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-[120px] -z-0"></div>
+
+        <!-- Initial Loader -->
+        <div id="loader" class="flex flex-col items-center gap-6 z-10 pt-10">
+            <div class="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-sm font-bold tracking-[0.3em] text-slate-400 uppercase animate-pulse">Running Verification...
+            </p>
+        </div>
+
+        <!-- Success Card (Hidden by Default) -->
+        <div id="successCard"
+            class="hidden glass-card w-full max-w-lg rounded-[3rem] p-1 shadow-2xl relative z-10 overflow-hidden scale-95 opacity-0 transition-all duration-700">
+            <div class="p-8 sm:p-12 text-center">
+                <!-- Status Header -->
+                <div class="flex flex-col items-center mb-10">
+                    <div
+                        class="w-24 h-24 mb-6 rounded-full bg-emerald-50 flex items-center justify-center status-badge-glow border-4 border-white shadow-xl relative">
+                        <svg class="w-12 h-12 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path class="verified-checkmark" stroke-linecap="round" stroke-linejoin="round"
+                                stroke-width="4" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        <div class="absolute -inset-2 bg-emerald-500/20 rounded-full animate-ping"></div>
+                    </div>
+                    <h2 class="text-3xl font-black text-slate-800 dark:text-white tracking-tight">Verified Authentic
+                    </h2>
+                    <p class="text-[11px] font-bold text-emerald-500 uppercase tracking-[0.2em] mt-2">
+                        Official <span id="certDocType">Credentials</span> Issued by 
+                        <span class="font-black whitespace-nowrap ml-1">
+                            <span class="text-[#fabb00]">S</span><span class="text-[#337bff]">U</span><span class="text-[#ff6a00]">P</span><span class="text-[#337bff]">E</span><span class="text-[#ff2a2a]">R</span><span class="text-[#7a52ff]">X</span>
+                            <span class="ml-1">
+                                <span class="text-slate-800 dark:text-white">C</span><span class="text-[#ff6a00]">O</span><span class="text-slate-800 dark:text-white">R</span><span class="text-[#10b981]">P</span><span class="text-[#7a52ff]">O</span><span class="text-[#7a52ff]">R</span><span class="text-[#33ccff]">A</span><span class="text-[#337bff]">T</span><span class="text-[#337bff]">I</span><span class="text-[#fabb00]">O</span><span class="text-slate-800 dark:text-white">N</span>
+                            </span>
+                        </span>
+                    </p>
+                </div>
+
+                <!-- Candidate Info Section -->
+                <div class="space-y-6 relative">
+                    <!-- Photo -->
+                    <div class="relative inline-block group">
+                        <div
+                            class="w-32 h-32 rounded-3xl overflow-hidden border-4 border-white dark:border-slate-800 shadow-2xl mx-auto transition-transform duration-500 group-hover:scale-110">
+                            <img id="certPhoto" src="" class="w-full h-full object-cover" alt="Candidate Photo">
+                        </div>
+                        <div
+                            class="absolute -bottom-2 -right-2 bg-emerald-500 text-white p-1.5 rounded-xl shadow-lg border-2 border-white">
+                            <span class="material-icons text-sm block font-bold">verified</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4">
+                        <h3 id="certName" class="text-2xl font-extrabold text-slate-800 dark:text-white mb-1">---</h3>
+                        <p id="certEmail" class="text-sm font-medium text-slate-500 truncate mb-4">---</p>
+                        <div
+                            class="inline-flex items-center gap-2 px-4 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700 mb-6">
+                            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">ID:</span>
+                            <span id="certEmpId" class="text-xs font-bold text-slate-700 dark:text-slate-200">---</span>
+                        </div>
+                    </div>
+
+                    <!-- Domain Details Grid -->
+                    <div class="grid grid-cols-2 gap-4 text-left">
+                        <div
+                            class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Domain</p>
+                            <p id="certDomain" class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">---
+                            </p>
+                        </div>
+                        <div
+                            class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
+                            <p id="certIdLabel"
+                                class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Certificate
+                                ID</p>
+                            <p id="certId"
+                                class="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 truncate">---</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div
+                            class="p-4 bg-primary/5 dark:bg-primary/10 rounded-2xl border border-primary/10 text-center">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Issue Date
+                            </p>
+                            <p id="certDate" class="text-sm font-bold text-primary">---</p>
+                        </div>
+                        <div
+                            class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800 text-center">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Type</p>
+                            <p id="certTypeLabel" class="text-xs font-bold text-slate-700 dark:text-slate-200">---</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-12 flex justify-center">
+                    <img src="logo.jpeg" alt="Logo"
+                        class="w-24 h-24 object-contain rounded-2xl shadow-xl border-4 border-white dark:border-slate-800 bg-white p-1">
+                </div>
+            </div>
+
+            <!-- Bottom Safety Banner -->
+            <div
+                class="bg-slate-50 dark:bg-slate-800/80 p-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-center gap-3">
+                <span class="material-icons text-sm text-slate-400">lock</span>
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">End-to-End Encrypted
+                    Verification System</span>
+            </div>
+        </div>
+
+        <!-- Error Card (Hidden by Default) -->
+        <div id="errorCard"
+            class="hidden glass-card w-full max-w-lg rounded-[3rem] p-1 shadow-2xl relative z-10 scale-95 opacity-0 transition-all duration-700">
+            <div class="p-12 text-center">
+                <div
+                    class="w-20 h-20 mb-8 rounded-full bg-red-50 dark:bg-red-900/20 flex items-center justify-center mx-auto text-red-500 shadow-xl border-4 border-white dark:border-slate-800">
+                    <span class="material-icons text-5xl">warning</span>
+                </div>
+                <h2 class="text-3xl font-black text-slate-800 dark:text-white tracking-tight mb-4">Invalid Certificate
+                </h2>
+                <div
+                    class="p-6 bg-red-50 dark:bg-red-900/10 rounded-3xl border border-red-100 dark:border-red-900/30 mb-8 font-medium text-slate-600 dark:text-slate-400">
+                    The certificate record was not found or the verification link has been tampered with.
+                </div>
+                <a href="https://www.verification.superxcorporation.in"
+                    class="inline-flex items-center gap-2 px-8 py-4 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white font-black rounded-2xl hover:scale-105 transition-all">
+                    <span class="material-icons">arrow_back</span> Return Home
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="w-full text-center py-10 px-6 z-10">
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-4">Official Verification Portal</p>
+        <div class="flex items-center justify-center gap-6 text-slate-400">
+            <a href="https://legal.superxcorporation.in" target="_blank"
+                class="hover:text-primary transition-colors text-xs font-bold uppercase">Privacy Policy</a>
+            <div class="w-1 h-1 bg-slate-300 rounded-full"></div>
+            <a href="mailto:info@superxcorporation.in"
+                class="hover:text-primary transition-colors text-xs font-bold uppercase">Contact Support</a>
+        </div>
+        <p class="mt-8 text-[10px] font-medium text-slate-400/60">&copy; 2026 SUPERX CORPORATION. GLOBAL VERIFICATION
+            SYSTEM.</p>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        // Firebase Config (Must match admin.html)
+        const firebaseConfig = {
+            apiKey: "AIzaSyACKNT08WygDzR-N-rXZm-1dKRNQ7NEXbw",
+            authDomain: "verification-sc.firebaseapp.com",
+            projectId: "verification-sc",
+            storageBucket: "verification-sc.firebasestorage.app",
+            messagingSenderId: "649231955683",
+            appId: "1:649231955683:web:b5c0076dd25d296740f7d6",
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // UI Elements
+        const loader = document.getElementById('loader');
+        const successCard = document.getElementById('successCard');
+        const errorCard = document.getElementById('errorCard');
+
+        // Logic
+        async function verify() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const id = (urlParams.get('id') || "").trim();
+            const name = (urlParams.get('name') || "").trim();
+            const domain = (urlParams.get('domain') || "").trim();
+            const type = (urlParams.get('type') || "").trim();
+            const empId = (urlParams.get('empId') || "").trim();
+
+            console.log("🔍 Starting Verification for ID:", id);
+
+            // Handle Empty State (No ID provided)
+            if (!id && !urlParams.toString()) {
+                loader.innerHTML = `
+                    <div class="w-16 h-16 mb-4 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center animate-pulse-soft mx-auto">
+                        <span class="material-icons text-slate-300 text-3xl">qr_code_scanner</span>
+                    </div>
+                    <p class="text-[10px] font-black tracking-widest text-slate-400 uppercase">Awaiting Scan Data...</p>
+                `;
+                return;
+            }
+
+            // DEMO MODE: For visualization testing
+            if (id === 'DEMO-SUPERX') {
+                renderRecord({
+                    candidateName: "Swadhin Ghosh",
+                    candidateEmail: "swadhin0031@gmail.com",
+                    internshipDomain: "CEO / Founder",
+                    certificateId: "DEMO-SUPERX-2024",
+                    issueDate: "2024-04-21",
+                    photoURL: "https://res.cloudinary.com/dgbiw89se/image/upload/v1713726715/demo_profile.jpg"
+                });
+                return;
+            }
+
+            if (!id) {
+                console.warn("⚠️ No Certificate ID found in URL.");
+                showError();
+                return;
+            }
+
+            try {
+                // Query Firestore for the unique ID
+                const certsRef = collection(db, "certificates");
+                const q = query(certsRef, where("certificateId", "==", id));
+                const querySnapshot = await getDocs(q);
+
+                if (querySnapshot.empty) {
+                    console.error("❌ No record found in database for ID:", id);
+                    showError();
+                    return;
+                }
+
+                // Authenticity Check - Find best match among records with this ID
+                let matchedData = null;
+                for (const doc of querySnapshot.docs) {
+                    const data = doc.data();
+                    const dbName = (data.candidateName || "").toLowerCase().trim();
+                    const dbDomain = (data.internshipDomain || "").toLowerCase().trim();
+                    const urlName = (name || "").toLowerCase().trim();
+                    const urlDomain = (domain || "").toLowerCase().trim();
+
+                    // Lenient matching for name and domain
+                    const nameMatch = !urlName || dbName.includes(urlName) || urlName.includes(dbName);
+                    const domainMatch = !urlDomain || dbDomain.includes(urlDomain) || urlDomain.includes(dbDomain);
+
+                    if (nameMatch && domainMatch) {
+                        matchedData = data;
+                        break;
+                    }
+                }
+
+                if (!matchedData) {
+                    console.error("🚫 Authenticity Mismatch! Record exists but name/domain details don't match URL.");
+                    showError();
+                    return;
+                }
+
+                console.log("✅ Authenticated Record:", matchedData);
+                renderRecord(matchedData);
+
+            } catch (err) {
+                console.error("🔥 Firebase Error:", err);
+                showError();
+            }
+        }
+
+        function renderRecord(data) {
+            document.getElementById('certPhoto').src = data.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(data.candidateName);
+            document.getElementById('certName').innerText = data.candidateName;
+            document.getElementById('certEmail').innerText = data.candidateEmail || 'Contact admin for details';
+            document.getElementById('certDomain').innerText = data.internshipDomain;
+            document.getElementById('certId').innerText = data.certificateId;
+            document.getElementById('certDate').innerText = data.issueDate || 'N/A';
+            document.getElementById('certEmpId').innerText = data.employeeId || 'N/A';
+
+            const docType = data.docType || 'Certificate';
+            document.getElementById('certTypeLabel').innerText = docType;
+            document.getElementById('certDocType').innerText = docType;
+
+            // Dynamic ID Label
+            const idLabels = {
+                'Certificate': 'Certificate ID',
+                'Offer letter': 'Offer ID',
+                'LOR': 'Reference ID',
+                'NOC': 'NOC ID',
+                'Authorization': 'Authorization ID'
+            };
+            document.getElementById('certIdLabel').innerText = idLabels[docType] || 'Document ID';
+
+            loader.classList.add('hidden');
+            successCard.classList.remove('hidden');
+            setTimeout(() => {
+                successCard.classList.remove('scale-95', 'opacity-0');
+            }, 50);
+        }
+
+        function showError() {
+            loader.classList.add('hidden');
+            errorCard.classList.remove('hidden');
+            setTimeout(() => {
+                errorCard.classList.remove('scale-95', 'opacity-0');
+            }, 50);
+        }
+
+        // Run Verification
+        verify();
+
+        // Theme Toggle
+        window.toggleDarkMode = () => {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            icon.innerText = document.documentElement.classList.contains('dark') ? 'light_mode' : 'dark_mode';
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        };
+
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('theme-icon').innerText = 'light_mode';
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="logo.jpeg" type="image/jpeg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Generate secure QR codes for company certificate verification.">
+    <title>Certificate QR Generator — SUPERX CORPORATION</title>
+
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2b5a9e',
+                        secondary: '#1f4263',
+                        'background-light': '#ffffff',
+                        'background-dark': '#0f172a',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px) saturate(180%);
+            -webkit-backdrop-filter: blur(12px) saturate(180%);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+
+        #qrcode img {
+            margin: 0 auto;
+            border-radius: 12px;
+            padding: 10px;
+            background: white;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #337bff 0%, #a259ff 50%, #ff2a2a 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            .print-only {
+                display: block !important;
+            }
+
+            body {
+                background: white !important;
+            }
+
+            .glass-card {
+                border: none;
+                box-shadow: none;
+                background: white;
+            }
+        }
+    </style>
+</head>
+
+<body
+    class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-300">
+
+    <!-- Auth Loading Overlay -->
+    <div id="authLoading"
+        class="fixed inset-0 z-[100] bg-white dark:bg-slate-900 flex items-center justify-center transition-opacity duration-500">
+        <div class="flex flex-col items-center gap-4">
+            <div class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-sm font-bold tracking-widest text-slate-400 uppercase">Authenticating...</p>
+        </div>
+    </div>
+
+    <!-- Login Overlay -->
+    <div id="loginOverlay"
+        class="fixed inset-0 z-[90] hidden bg-slate-100/80 dark:bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-card max-w-md w-full p-8 sm:p-12 rounded-[2.5rem] shadow-2xl animate-fade-in-up text-center">
+            <img src="logo.jpeg" alt="SUPERX" class="w-24 h-24 mx-auto mb-6 rounded-2xl shadow-xl border-4 border-white dark:border-slate-800 bg-white p-1" />
+            <h2 class="text-3xl font-extrabold mb-2 tracking-tight">
+                <span class="text-[#fabb00]">S</span><span class="text-[#337bff]">U</span><span class="text-[#ff6a00]">P</span><span class="text-[#337bff]">E</span><span class="text-[#ff2a2a]">R</span><span class="text-[#7a52ff]">X</span>
+                <span class="dark:text-white text-black">CORPORATION</span>
+            </h2>
+            <p class="text-xs font-black text-slate-400 uppercase tracking-[0.3em] mb-8">Admin Portal</p>
+
+            <form id="loginForm" class="space-y-5 text-left">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Email
+                        Address</label>
+                    <input type="email" id="loginEmail" required placeholder="loginEmail"
+                        class="w-full px-5 py-4 bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-primary outline-none transition-all shadow-sm">
+                </div>
+                <div>
+                    <label
+                        class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Password</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••"
+                        class="w-full px-5 py-4 bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-primary outline-none transition-all shadow-sm">
+                </div>
+
+                <button type="submit" id="loginBtn"
+                    class="w-full py-4 bg-primary text-white font-black rounded-2xl shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-4">
+                    <span id="loginBtnText">Sign In Securely</span>
+                    <span id="loginBtnSpinner"
+                        class="hidden w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                </button>
+            </form>
+
+            </p>
+        </div>
+    </div>
+
+    <div id="adminContent" class="hidden container mx-auto px-4 py-8 max-w-6xl">
+
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row items-center justify-between gap-6 mb-8 animate-fade-in-up no-print">
+            <div class="flex items-center gap-4">
+                <img src="logo.jpeg" alt="SUPERX Logo" class="w-16 h-16 object-contain rounded-2xl shadow-xl border-2 border-white dark:border-slate-700 bg-white p-1" />
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight">
+                        <span class="text-[#fabb00]">S</span><span class="text-[#337bff]">U</span><span
+                            class="text-[#ff6a00]">P</span><span class="text-[#337bff]">E</span><span
+                            class="text-[#ff2a2a]">R</span><span class="text-[#7a52ff]">X</span>
+                        <span class="ml-1 uppercase">
+                            <span class="dark:text-white text-black">C</span><span class="text-[#ff6a00]">O</span><span class="dark:text-white text-black">R</span><span class="text-[#10b981]">P</span><span class="text-[#7a52ff]">O</span><span class="text-[#7a52ff]">R</span><span class="text-[#33ccff]">A</span><span class="text-[#337bff]">T</span><span class="text-[#337bff]">I</span><span class="text-[#fabb00]">O</span><span class="dark:text-white text-black">N</span>
+                            <span class="dark:text-white/60 text-slate-400 font-bold ml-1">Console</span>
+                        </span>
+                    </h1>
+                    <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Admin Control Center</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <nav
+                    class="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                    <button onclick="switchTab('generator')" id="tab-generator"
+                        class="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all bg-white dark:bg-slate-700 shadow-md text-primary">
+                        Generator
+                    </button>
+                    <button onclick="switchTab('management')" id="tab-management"
+                        class="px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
+                        Manage Records
+                    </button>
+                </nav>
+
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleDarkMode()"
+                        class="p-2.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm hover:scale-110 transition-transform">
+                        <span id="theme-icon" class="material-icons text-xl">dark_mode</span>
+                    </button>
+                    <button id="logoutBtn"
+                        class="p-2.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm hover:text-red-500 transition-colors">
+                        <span class="material-icons text-xl">logout</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Generator View -->
+        <main id="generatorView" class="grid lg:grid-cols-2 gap-8 items-start">
+
+            <!-- Left: Controls -->
+            <div class="space-y-6 animate-fade-in-up no-print" style="animation-delay: 100ms;">
+                <div class="glass-card p-8 rounded-3xl shadow-xl">
+                    <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                        <span class="material-icons text-primary">edit_note</span>
+                        Certificate Details
+                    </h2>
+
+                    <form class="space-y-5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Document
+                                    Type (Required)</label>
+                                <select id="docType"
+                                    class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all cursor-pointer">
+                                    <option value="Certificate">Certificate</option>
+                                    <option value="Offer letter">Offer letter</option>
+                                    <option value="LOR">LOR (Letter of Recommendation)</option>
+                                    <option value="NOC">No Objection Certificate</option>
+                                    <option value="Authorization">Authorization</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Employee
+                                    ID (Required)</label>
+                                <input type="text" id="employeeId" placeholder="e.g. SX-1024"
+                                    class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Candidate
+                                    Name (Required)</label>
+                                <input type="text" id="candidateName" placeholder="Name"
+                                    class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Candidate
+                                    Email (Required)</label>
+                                <input type="email" id="candidateEmail" placeholder="name@example.com"
+                                    class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Internship
+                                    Domain (Required)</label>
+                                <input type="text" id="internshipDomain" placeholder="e.g. Web Development"
+                                    class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Country
+                                    (Required)</label>
+                                <input type="text" id="country" placeholder="e.g. India"
+                                    class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                        </div>
+
+                        <!-- Passport Photo Upload -->
+                        <div
+                            class="p-6 rounded-3xl bg-slate-100/50 dark:bg-slate-800/30 border border-slate-200 dark:border-slate-700">
+                            <label
+                                class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-3 ml-1 text-center sm:text-left">Passport
+                                Size Photo (Required)</label>
+                            <div class="flex flex-col sm:flex-row items-center gap-6">
+                                <div id="photoPreview"
+                                    class="w-24 h-24 rounded-2xl bg-white dark:bg-slate-800 border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center overflow-hidden shadow-inner shrink-0 transition-all">
+                                    <span class="material-icons text-slate-300 text-3xl">add_a_photo</span>
+                                </div>
+                                <div class="flex-1 w-full space-y-2">
+                                    <input type="file" id="photoInput" accept="image/*" class="hidden">
+                                    <button type="button" onclick="document.getElementById('photoInput').click()"
+                                        class="w-full px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center justify-center gap-2">
+                                        <span class="material-icons text-sm">cloud_upload</span> Choose Photo
+                                    </button>
+                                    <p class="text-[10px] text-slate-400 text-center sm:text-left">Max size: 2MB.
+                                        Format: JPG, PNG.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label id="certIdInputLabel"
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Certificate
+                                    ID (Optional)</label>
+                                <div class="relative">
+                                    <input type="text" id="certId" placeholder="SX-Auto"
+                                        class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all pr-12">
+                                    <button type="button" onclick="generateId()"
+                                        class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-primary transition-colors">
+                                        <span class="material-icons text-lg">refresh</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Issue
+                                    Date</label>
+                                <input type="date" id="issueDate"
+                                    class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-2 ml-1">
+                                <label
+                                    class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">Verification
+                                    Base URL</label>
+                                <button type="button"
+                                    onclick="document.getElementById('baseUrl').value = 'http://127.0.0.1:5500/verify.html'; updateQR();"
+                                    class="text-[10px] font-bold text-primary hover:underline uppercase tracking-tighter">Use
+                                    Localhost (Demo)</button>
+                            </div>
+                            <input type="text" id="baseUrl"
+                                value="https://verification.superxcorporation.in/verify.html"
+                                class="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-primary outline-none transition-all">
+                        </div>
+                    </form>
+                </div>
+
+                <div
+                    class="glass-card p-6 rounded-3xl shadow-lg border-dashed border-2 flex flex-wrap items-center justify-center sm:justify-start gap-4">
+                    <button id="saveBtn"
+                        class="w-full sm:w-auto px-6 py-3.5 bg-emerald-600 text-white font-bold rounded-2xl shadow-lg hover:shadow-emerald-500/30 transition-all flex items-center justify-center gap-2">
+                        <span id="saveBtnIcon" class="material-icons">save</span>
+                        <span id="saveBtnSpinner"
+                            class="hidden w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                        <span id="saveBtnText">Save Record</span>
+                    </button>
+                    <button id="downloadBtn"
+                        class="w-full sm:w-auto px-6 py-3.5 bg-primary text-white font-bold rounded-2xl shadow-lg hover:shadow-primary/30 transition-all flex items-center justify-center gap-2">
+                        <span id="downloadBtnIcon" class="material-icons">download</span>
+                        <span id="downloadBtnSpinner"
+                            class="hidden w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                        <span id="downloadBtnText">Download QR</span>
+                    </button>
+                    <button onclick="window.print()"
+                        class="w-full sm:w-auto px-6 py-3.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold rounded-2xl shadow-sm hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
+                        <span class="material-icons">print</span> Print Layout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Preview -->
+            <div class="animate-fade-in-up" style="animation-delay: 200ms;">
+                <div class="glass-card p-8 sm:p-12 rounded-3xl shadow-2xl text-center flex flex-col items-center">
+                    <!-- Photo In Preview -->
+                    <div id="previewPhotoArea"
+                        class="hidden w-20 h-20 rounded-full border-4 border-white dark:border-slate-800 shadow-lg -mt-4 mb-4 overflow-hidden bg-slate-100 dark:bg-slate-900 transition-all scale-0">
+                        <img id="previewPhotoImage" src="" class="w-full h-full object-cover">
+                    </div>
+
+                    <div class="mb-8">
+                        <h3 class="text-sm font-black uppercase tracking-[0.3em] text-slate-400 mb-2">Live Preview</h3>
+                        <div class="h-1 w-12 bg-primary mx-auto rounded-full"></div>
+                    </div>
+
+                    <div id="qrcode" class="p-6 bg-white rounded-[2rem] shadow-inner mb-8"></div>
+
+                    <div class="space-y-3 w-full">
+                        <div class="p-4 bg-slate-100 dark:bg-slate-800/80 rounded-2xl">
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1 text-left">
+                                Encoded Data</p>
+                            <p id="encodedUrl"
+                                class="text-xs font-mono break-all text-slate-600 dark:text-slate-300 text-left"></p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="p-3 border border-slate-100 dark:border-slate-800 rounded-2xl text-left">
+                                <span class="material-icons text-primary text-sm mb-1">person</span>
+                                <p id="previewName" class="text-xs font-bold truncate">Candidate Name</p>
+                            </div>
+                            <div class="p-3 border border-slate-100 dark:border-slate-800 rounded-2xl text-left">
+                                <span class="material-icons text-primary text-sm mb-1">verified</span>
+                                <p id="previewId" class="text-xs font-bold truncate">ID: ---</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 no-print text-center">
+                    <p class="text-sm italic text-slate-400">"Security and Trust through Verification"</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Management View [NEW] -->
+        <main id="managementView" class="hidden animate-fade-in-up">
+            <div class="glass-card rounded-[2.5rem] shadow-2xl overflow-hidden min-h-[600px] flex flex-col">
+                <!-- Search & Filters -->
+                <div
+                    class="p-6 sm:p-8 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="relative w-full sm:w-96">
+                        <span
+                            class="material-icons absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                        <input type="text" id="mgmtSearch" oninput="filterCertificates()"
+                            placeholder="Search by name, ID, or email..."
+                            class="w-full pl-12 pr-4 py-3.5 bg-slate-100/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-primary outline-none transition-all text-sm">
+                    </div>
+
+                    <button onclick="fetchCertificates()"
+                        class="p-3.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all flex items-center gap-2 text-xs font-bold">
+                        <span class="material-icons text-sm">refresh</span> Refresh
+                    </button>
+                </div>
+
+                <!-- Table -->
+                <div class="flex-1 overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50/50 dark:bg-slate-800/50">
+                            <tr>
+                                <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                    Candidate</th>
+                                <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                    Details</th>
+                                <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">ID
+                                    / Date</th>
+                                <th class="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                                    Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mgmtTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                            <!-- Records will be injected here -->
+                            <tr>
+                                <td colspan="4" class="px-6 py-20 text-center">
+                                    <div
+                                        class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4">
+                                    </div>
+                                    <p class="text-sm text-slate-500 font-bold tracking-widest uppercase">Fetching
+                                        Records...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="noRecordsState" class="hidden py-40 text-center flex-col items-center gap-4">
+                    <span class="material-icons text-6xl text-slate-200 dark:text-slate-800">description</span>
+                    <p class="text-slate-400 font-bold">No certificate records found.</p>
+                </div>
+            </div>
+        </main>
+
+        <footer class="mt-12 pt-8 border-t border-slate-200 dark:border-slate-800 text-center no-print">
+            <p class="text-xs text-slate-500 font-medium">&copy; 2026 SUPERX CORPORATION. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Print View Bridge (Hidden usually) -->
+    <div class="print-only hidden p-10 text-center">
+        <h1 class="text-3xl font-bold mb-4">Certificate Verification</h1>
+        <p class="mb-10 text-slate-500">Scan this QR code to verify the authenticity of the certificate.</p>
+        <div id="print-qrcode" class="flex justify-center mb-10"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        // IMPORTANT: Cloudinary Credentials
+        const CLOUDINARY_CLOUD_NAME = "dgbiw89se";
+        const CLOUDINARY_UPLOAD_PRESET = "Verification-SC";
+
+        const qrcodeContainer = document.getElementById('qrcode');
+        const encodedUrlEl = document.getElementById('encodedUrl');
+        const previewName = document.getElementById('previewName');
+        const previewId = document.getElementById('previewId');
+
+        const qrcode = new QRCode(qrcodeContainer, {
+            text: "https://superxcorporation.in/verify",
+            width: 200,
+            height: 200,
+            colorDark: "#0f172a",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyACKNT08WygDzR-N-rXZm-1dKRNQ7NEXbw",
+            authDomain: "verification-sc.firebaseapp.com",
+            databaseURL: "https://verification-sc-default-rtdb.firebaseio.com",
+            projectId: "verification-sc",
+            storageBucket: "verification-sc.firebasestorage.app",
+            messagingSenderId: "649231955683",
+            appId: "1:649231955683:web:b5c0076dd25d296740f7d6",
+            measurementId: "G-6V4K8WL2FB"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Security Gate Elements
+        const authLoading = document.getElementById('authLoading');
+        const loginOverlay = document.getElementById('loginOverlay');
+        const adminContent = document.getElementById('adminContent');
+        const loginForm = document.getElementById('loginForm');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        // Tab Management
+        window.switchTab = (tab) => {
+            const generatorTab = document.getElementById('tab-generator');
+            const managementTab = document.getElementById('tab-management');
+            const generatorView = document.getElementById('generatorView');
+            const managementView = document.getElementById('managementView');
+
+            if (tab === 'generator') {
+                generatorTab.className = "px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all bg-white dark:bg-slate-700 shadow-md text-primary";
+                managementTab.className = "px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all text-slate-500 hover:text-slate-800 dark:hover:text-slate-200";
+                generatorView.classList.remove('hidden');
+                managementView.classList.add('hidden');
+            } else {
+                managementTab.className = "px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all bg-white dark:bg-slate-700 shadow-md text-primary";
+                generatorTab.className = "px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all text-slate-500 hover:text-slate-800 dark:hover:text-slate-200";
+                generatorView.classList.add('hidden');
+                managementView.classList.remove('hidden');
+                fetchCertificates();
+            }
+        };
+
+        // Certificate Management Logic
+        let allCertificates = [];
+        window.fetchCertificates = async () => {
+            const mgmtTableBody = document.getElementById('mgmtTableBody');
+            mgmtTableBody.innerHTML = `<tr><td colspan="4" class="px-6 py-20 text-center"><div class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div><p class="text-sm text-slate-500 font-bold tracking-widest uppercase">Refreshing Records...</p></td></tr>`;
+
+            try {
+                const q = query(collection(db, "certificates"), orderBy("timestamp", "desc"));
+                const querySnapshot = await getDocs(q);
+                allCertificates = [];
+                querySnapshot.forEach((doc) => {
+                    allCertificates.push({ id: doc.id, ...doc.data() });
+                });
+                renderCertificates(allCertificates);
+            } catch (e) {
+                console.error("Error fetching certificates: ", e);
+                mgmtTableBody.innerHTML = `<tr><td colspan="4" class="px-6 py-10 text-center text-red-500 font-bold uppercase">Error loading records. Check console.</td></tr>`;
+            }
+        };
+
+        function renderCertificates(certs) {
+            const mgmtTableBody = document.getElementById('mgmtTableBody');
+            const noRecordsState = document.getElementById('noRecordsState');
+
+            if (certs.length === 0) {
+                mgmtTableBody.innerHTML = "";
+                noRecordsState.classList.remove('hidden');
+                noRecordsState.classList.add('flex');
+                return;
+            }
+
+            noRecordsState.classList.add('hidden');
+            noRecordsState.classList.remove('flex');
+
+            mgmtTableBody.innerHTML = certs.map(cert => `
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors group">
+                    <td class="px-6 py-5">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm shrink-0">
+                                <img src="${cert.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(cert.candidateName)}" class="w-full h-full object-cover">
+                            </div>
+                            <div class="truncate">
+                                <p class="text-sm font-bold text-slate-800 dark:text-slate-100">${cert.candidateName}</p>
+                                <p class="text-[11px] font-medium text-slate-400 truncate">${cert.candidateEmail}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Domain</span>
+                            <span class="text-[11px] font-bold text-primary bg-primary/5 px-2 py-0.5 rounded-full mt-1 inline-block w-fit">${cert.internshipDomain}</span>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">${cert.docType || 'Certificate'}</span>
+                                <span class="text-[9px] text-slate-300">•</span>
+                                <span class="text-[9px] font-medium text-slate-400">${cert.country}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5">
+                        <div class="flex flex-col">
+                            <span class="text-[11px] font-mono text-slate-500 uppercase">${cert.certificateId || 'SX-Auto'}</span>
+                            <span class="text-[10px] text-slate-400 mt-1">${cert.issueDate || 'No date'}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-5 text-right">
+                        <div class="flex items-center gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="window.open('${cert.encodedUrl}', '_blank')" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-primary hover:text-white transition-all shadow-sm">
+                                <span class="material-icons text-sm">open_in_new</span>
+                            </button>
+                            <button onclick="deleteCertificate('${cert.id}')" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-red-500 hover:text-white transition-all shadow-sm">
+                                <span class="material-icons text-sm">delete</span>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.filterCertificates = () => {
+            const query = document.getElementById('mgmtSearch').value.toLowerCase();
+            const filtered = allCertificates.filter(cert =>
+                cert.candidateName.toLowerCase().includes(query) ||
+                cert.candidateEmail.toLowerCase().includes(query) ||
+                (cert.certificateId && cert.certificateId.toLowerCase().includes(query)) ||
+                cert.internshipDomain.toLowerCase().includes(query)
+            );
+            renderCertificates(filtered);
+        };
+
+        window.deleteCertificate = async (id) => {
+            if (!confirm("Are you sure you want to delete this certificate record? This cannot be undone.")) return;
+            try {
+                await deleteDoc(doc(db, "certificates", id));
+                fetchCertificates();
+            } catch (e) {
+                console.error("Error deleting certificate: ", e);
+                alert("Failed to delete record.");
+            }
+        };
+
+        // Photo Upload Handlers
+        const photoInput = document.getElementById('photoInput');
+        const photoPreview = document.getElementById('photoPreview');
+        const previewPhotoArea = document.getElementById('previewPhotoArea');
+        const previewPhotoImage = document.getElementById('previewPhotoImage');
+        let selectedFile = null;
+
+        photoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                if (file.size > 2 * 1024 * 1024) {
+                    alert("File too large. Please select an image under 2MB.");
+                    photoInput.value = "";
+                    return;
+                }
+                selectedFile = file;
+                const reader = new FileReader();
+                reader.onload = (re) => {
+                    photoPreview.innerHTML = `<img src="${re.target.result}" class="w-full h-full object-cover">`;
+                    previewPhotoImage.src = re.target.result;
+                    previewPhotoArea.classList.remove('hidden');
+                    setTimeout(() => previewPhotoArea.style.transform = 'scale(1)', 50);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Session Observer
+        onAuthStateChanged(auth, (user) => {
+            authLoading.style.opacity = '0';
+            setTimeout(() => authLoading.remove(), 500);
+            if (user) {
+                loginOverlay.classList.add('hidden');
+                adminContent.classList.remove('hidden');
+            } else {
+                loginOverlay.classList.remove('hidden');
+                adminContent.classList.add('hidden');
+            }
+        });
+
+        // Sign In Handler
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (err) { console.error(err); alert("Invalid credentials."); }
+        });
+
+        logoutBtn.addEventListener('click', () => signOut(auth));
+
+        // ID Generation
+        function generateId() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Avoid ambiguous chars
+            let result = '';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            const id = `SX-${new Date().getFullYear()}-${result}`;
+            document.getElementById('certId').value = id;
+            updateQR();
+        }
+
+        // QR Update Logic
+        function updateQR() {
+            const name = (document.getElementById('candidateName').value || 'Candidate').trim();
+            const email = (document.getElementById('candidateEmail').value || '').trim();
+            const domain = (document.getElementById('internshipDomain').value || '').trim();
+            const country = (document.getElementById('country').value || '').trim();
+            const employeeId = (document.getElementById('employeeId').value || '').trim();
+            const idInput = document.getElementById('certId').value.trim();
+            const id = idInput || 'SX-Auto';
+            const docType = document.getElementById('docType').value;
+            const date = document.getElementById('issueDate').value;
+            const baseUrl = document.getElementById('baseUrl').value;
+
+            // Update ID label in admin form
+            const idInputLabels = {
+                'Certificate': 'Certificate ID',
+                'Offer letter': 'Offer ID',
+                'LOR': 'Reference ID',
+                'NOC': 'NOC ID',
+                'Authorization': 'Authorization ID'
+            };
+            document.getElementById('certIdInputLabel').innerText = `${idInputLabels[docType] || 'Document ID'} (Optional)`;
+
+            const fullUrl = `${baseUrl}?id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}&domain=${encodeURIComponent(domain)}&type=${encodeURIComponent(docType)}&empId=${encodeURIComponent(employeeId)}${date ? '&date=' + date : ''}`;
+            qrcode.clear();
+            qrcode.makeCode(fullUrl);
+            encodedUrlEl.innerText = fullUrl;
+            previewName.innerText = name;
+            previewId.innerText = `ID: ${id}`;
+        }
+
+        ['docType', 'employeeId', 'candidateName', 'candidateEmail', 'internshipDomain', 'country', 'certId', 'issueDate', 'baseUrl'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', updateQR);
+        });
+
+        updateQR();
+
+        // Initial ID
+        if (!document.getElementById('certId').value) {
+            generateId();
+        }
+
+        // Cloudinary Upload Logic
+        async function uploadToCloudinary(file) {
+            if (CLOUDINARY_CLOUD_NAME === "YOUR_CLOUD_NAME") return null;
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+            const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+                method: 'POST',
+                body: formData
+            });
+            if (!res.ok) throw new Error("Cloudinary upload failed");
+            const data = await res.json();
+            return data.secure_url;
+        }
+
+        // Unified Handler for Save & Download
+        async function processCertificate(options = { download: false }) {
+            const name = document.getElementById('candidateName').value;
+            const email = document.getElementById('candidateEmail').value;
+            const domain = document.getElementById('internshipDomain').value;
+            const country = document.getElementById('country').value;
+            const employeeId = document.getElementById('employeeId').value;
+            const id = document.getElementById('certId').value;
+
+            if (!name || !email || !domain || !country || !employeeId || !selectedFile) {
+                alert('Please fill in all required fields and select a Passport Photo.');
+                return;
+            }
+
+            const btnId = options.download ? 'downloadBtn' : 'saveBtn';
+            const btnIcon = document.getElementById(`${btnId}Icon`);
+            const btnSpinner = document.getElementById(`${btnId}Spinner`);
+            const btnText = document.getElementById(`${btnId}Text`);
+            const originalText = btnText.innerText;
+
+            btnIcon.classList.add('hidden');
+            btnSpinner.classList.remove('hidden');
+            btnText.innerText = 'Uploading...';
+
+            try {
+                // 1. Upload to Cloudinary
+                const photoURL = await uploadToCloudinary(selectedFile);
+
+                // 2. Save to Firestore
+                await addDoc(collection(db, "certificates"), {
+                    docType: document.getElementById('docType').value,
+                    employeeId: employeeId.trim(),
+                    candidateName: name.trim(),
+                    candidateEmail: email.trim(),
+                    internshipDomain: domain.trim(),
+                    country: country.trim(),
+                    certificateId: (id || 'SX-Auto').trim(),
+                    issueDate: document.getElementById('issueDate').value || null,
+                    encodedUrl: encodedUrlEl.innerText,
+                    photoURL: photoURL,
+                    generatedBy: auth.currentUser.email,
+                    timestamp: serverTimestamp()
+                });
+
+                // 3. Optional Download
+                if (options.download) {
+                    const img = qrcodeContainer.querySelector('img');
+                    const link = document.createElement('a');
+                    link.download = `QR_${id || 'new'}.png`;
+                    link.href = img.src;
+                    link.click();
+                }
+
+                btnText.innerHTML = 'Saved! <span class="ml-2 underline cursor-pointer" onclick="window.open(\'' + encodedUrlEl.innerText + '\', \'_blank\')">Verify Live</span>';
+
+                setTimeout(() => {
+                    btnIcon.classList.remove('hidden');
+                    btnSpinner.classList.add('hidden');
+                    btnText.innerText = originalText;
+                }, 5000); // Keep success message longer for testing
+
+                // Refresh records if in management view
+                if (managementView.classList.contains('hidden') === false) {
+                    fetchCertificates();
+                }
+
+            } catch (e) {
+                console.error(e);
+                alert("Operation failed. Please check your credentials and connection.");
+                btnIcon.classList.remove('hidden');
+                btnSpinner.classList.add('hidden');
+                btnText.innerText = originalText;
+            }
+        }
+
+        document.getElementById('downloadBtn').addEventListener('click', () => processCertificate({ download: true }));
+        document.getElementById('saveBtn').addEventListener('click', () => processCertificate({ download: false }));
+
+        // Global functions for theme compatibility
+        window.toggleDarkMode = () => {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            icon.innerText = document.documentElement.classList.contains('dark') ? 'light_mode' : 'dark_mode';
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        };
+
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('theme-icon').innerText = 'light_mode';
+        }
+    </script>
+</body>
+
+</html>
